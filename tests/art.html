@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Art sheet</title><style>body{margin:8px;background:#b9b487;font:12px Georgia} canvas,img{margin:1px} .r{display:flex;flex-wrap:wrap;align-items:flex-end}</style></head><body><pre id="err"></pre><div id="a"></div>
+<script>window.onerror = (m, f, l) => { document.getElementById('err').textContent += m + ' ' + f.split('/').pop() + ':' + l + '\n'; };</script>
+<script src="../js/core/util.js"></script><script src="../js/data/units.js"></script><script src="../js/data/factions.js"></script><script src="../js/data/generals.js"></script>
+<script src="../js/render/art.js"></script><script src="../js/render/sprites.js"></script>
+<script>
+const S = window.SAM, q = new URLSearchParams(location.search), a = document.getElementById('a');
+const row = () => { const d = document.createElement('div'); d.className = 'r'; a.appendChild(d); return d; }, add = (r, cv, w) => { const i = new Image(); i.src = cv.toDataURL(); i.style.width = w + 'px'; r.appendChild(i); };
+if (!q.get('p')) {
+  let r = row(); for (const f of ['bengal', 'mughal', 'maratha', 'british', 'chola', 'ahom']) { r = row(); const L = f === 'british' ? ['levy', 'sepoy', 'euro', 'hcav', 'fgun', 'harty', 'bomb', 'wship', 'india', 'train'] : ['levy', 'spear', 'archer', 'sword', 'match', 'harch', 'hcav', 'lcav', 'camel', 'wele', 'gele', 'mang', 'bomb', 'fgun', 'rocket', 'rboat']; for (const t of L) add(r, S.sprite(t, f, f === 'british' ? 1803 : 1600, 3, false), 118); }
+  r = row(); for (const st of ['north', 'desert', 'south', 'bengal', 'hill', 'stupa', 'euro']) { add(r, S.townArt(st, 'city', 5, 3, false, '#a33'), 126); add(r, S.townArt(st, 'town', 2, 0, false, '#a33'), 126); } add(r, S.townArt('north', 'camp', 1, 0, false, '#1f8a5b'), 126); add(r, S.townArt('bengal', 'fort', 1, 2, true, '#1f8a5b'), 126);
+  r = row(); for (const f in S.FAC) add(r, S.flag(f, 60), 46);
+} else { const r = row(); S.GEN_LIST.slice(+q.get('p') - 1, +q.get('p') + (+q.get('n') || 48)).forEach((G) => add(r, S.portrait(G.id), 118)); }
+</script></body></html>

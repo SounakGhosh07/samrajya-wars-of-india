@@ -1,0 +1,4 @@
+# Pictures of many screens at once.  .\tests\shots.ps1 <folder> name=query name=query@390x844 ...
+param([string]$Dir, [Parameter(ValueFromRemainingArguments = $true)][string[]]$List)
+$jobs = foreach ($s in $List) { $k = $s.IndexOf('='); $name = $s.Substring(0, $k); $q = $s.Substring($k + 1); $w = 1440; $h = 810; if ($q -match '^(.*)@(\d+)x(\d+)$') { $q = $Matches[1]; $w = [int]$Matches[2]; $h = [int]$Matches[3] }; Start-Job -ArgumentList $PSScriptRoot, $Dir, $name, $q, $w, $h -ScriptBlock { param($r, $d, $n, $q, $w, $h) powershell -NoProfile -ExecutionPolicy Bypass -File "$r\ui.ps1" $q -W $w -H $h -TimeoutSec 45 -Shot "$d\s_$n.png" } }
+$jobs | Wait-Job | Receive-Job; $jobs | Remove-Job

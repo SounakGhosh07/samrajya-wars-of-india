@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Samrajya: Wars of India</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="map" aria-label="Game map"></canvas>
+<div id="hud"></div>
+<main id="screen"></main>
+<div id="toasts" aria-live="polite"></div>
+<noscript>This game needs JavaScript.</noscript>
+<script>
+window.onerror = function (m, f, l) { var d = document.createElement('div'); d.className = 'crash'; d.textContent = 'Something went wrong: ' + m + ' (' + String(f || '').split('/').pop() + ':' + l + '). Your last turn is saved. Reload the page to continue.'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 12000); };
+window.addEventListener('unhandledrejection', function (e) { window.onerror(e.reason && e.reason.message ? e.reason.message : e.reason, e.reason && e.reason.stack ? e.reason.stack.split('\n')[1] : '', 0); });
+</script>
+<script src="js/core/util.js"></script>
+<script src="js/data/units.js"></script>
+<script src="js/data/factions.js"></script>
+<script src="js/data/generals.js"></script>
+<script src="js/data/generals_early.js"></script>
+<script src="js/data/generals_ages1.js"></script>
+<script src="js/data/generals_ages2.js"></script>
+<script src="js/data/generals_ages3.js"></script>
+<script src="js/data/generals_ages4.js"></script>
+<script src="js/data/generals_ages5.js"></script>
+<script src="js/data/portraits.js"></script>
+<script src="js/data/textures.js"></script>
+<script src="js/data/india_map.js"></script>
+<script src="js/data/towns_time.js"></script>
+<script src="js/sim/rules.js"></script>
+<script src="js/sim/combat.js"></script>
+<script src="js/sim/setup.js"></script>
+<script src="js/sim/turn.js"></script>
+<script src="js/sim/economy.js"></script>
+<script src="js/sim/diplomacy.js"></script>
+<script src="js/sim/ai_battle.js"></script>
+<script src="js/sim/ai_strategy.js"></script>
+<script src="js/data/campaigns/ancient.js"></script>
+<script src="js/data/campaigns/early_medieval.js"></script>
+<script src="js/data/campaigns/medieval.js"></script>
+<script src="js/data/campaigns/early_modern.js"></script>
+<script src="js/data/campaigns/late.js"></script>
+<script src="js/data/eras_ancient.js"></script>
+<script src="js/data/eras_early.js"></script>
+<script src="js/data/eras_sultan.js"></script>
+<script src="js/data/eras_late.js"></script>
+<script src="js/data/balance.js"></script>
+<script src="js/render/art.js"></script>
+<script src="js/render/faces.js"></script>
+<script src="js/render/sprites.js"></script>
+<script src="js/render/terrain.js"></script>
+<script src="js/render/view.js"></script>
+<script src="js/render/gl.js"></script>
+<script src="js/render/matter.js"></script>
+<script src="js/render/mesh.js"></script>
+<script src="js/render/clay.js"></script>
+<script src="js/render/body.js"></script>
+<script src="js/render/trees.js"></script>
+<script src="js/render/rigs.js"></script>
+<script src="js/render/turf.js"></script>
+<script src="js/render/land.js"></script>
+<script src="js/render/view3d.js"></script>
+<script src="js/render/forge.js"></script>
+<script src="js/render/stage.js"></script>
+<script src="js/render/cine.js"></script>
+<script src="js/render/gallery.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui/icons.js"></script>
+<script src="js/ui/ui.js"></script>
+<script src="js/ui/menus.js"></script>
+<script src="js/ui/story.js"></script>
+<script src="js/ui/play.js"></script>
+<script src="js/ui/panels.js"></script>
+<script src="js/main.js"></script>
+<script src="js/data/sounds.js"></script>
+</body>
+</html>
