@@ -30,7 +30,7 @@
     const M = g._M, bg = g.units.filter((u) => u.s === g.human); let x = 0, y = 0; for (const u of bg) { const p = S.px(M, u.i, HS); x += p[0] / bg.length; y += p[1] / bg.length; } v.demoAt = [x, y]; v.demoN = 2; v.dirty(); return true;
   };
   P3.demoStep = function (dt) {
-    const t = this.time * 0.035, [x, y] = this.demoAt, wide = this.vw > 720; this.cam.x = x + Math.sin(t) * 130 - (wide ? 70 : 0); this.cam.y = y + Math.sin(t * 0.7 + 1) * 40; this.cam.z = 2.5 + 0.35 * Math.sin(t * 0.9); this.need = true; if (this.calm) return; this.demoN -= dt;
+    const t = this.time * 0.035, [x, y] = this.demoAt, wide = this.vw > 720; this.cam.x = x + Math.sin(t) * 130 - (wide ? 70 : 0); this.cam.y = y + Math.sin(t * 0.7 + 1) * 40; this.cam.z = 2.5 + 0.35 * Math.sin(t * 0.9); if (this.calm) return; this.demoN -= dt;
     if (this.demoN < 0) { this.demoN = 1.6 + Math.random() * 2.6; const L = [...this.sq.values()].filter((q) => q.on && U[q.t].gun && !q.busy); if (L.length) { const q = L[(Math.random() * L.length) | 0], f = [Math.sin(q.yaw), Math.cos(q.yaw)]; q.yawT = undefined; this.volley(q, q.t, [q.x + f[0] * 330, q.z + f[1] * 330], null, 1, null); } }
   };
 })();

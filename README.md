@@ -8,6 +8,8 @@ Saves live in the browser. Use Menu, Save and load, Export to file to keep a cop
 
 The map is drawn in 3D by the graphics chip. On Automatic it lowers the sharpness first, and detail only after that, when the chip cannot keep up. You can also fix the picture quality in Settings. If the browser has no WebGL2, the game switches to a simpler flat map by itself, without close-ups or turning.
 
+**Slow or small machines:** built-in graphics and phones start on medium detail, and those with little memory on low. The map draws less often while nothing moves, and stops after 40 seconds without a touch. If the page dies while the 3D map is starting, the next visit uses Low, and after a second time the flat map. The first visit downloads about 3.3 MB, and music and portraits follow as they are needed.
+
 **Moving the view:**
 
 | | Mouse | Touch | Keys |
