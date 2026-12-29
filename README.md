@@ -64,6 +64,16 @@ To swap a piece of music, put an mp3 in `music` and change its name in the lists
 
 The ground, cloth, leather, mail, bark, plaster and thatch textures come from [ambientCG.com](https://ambientcg.com), free for any use under CC0 1.0. They were shrunk and packed into `js/data/textures.js`. Ground: Grass004, Ground037, Ground103, ScatteredLeaves009, Rock051, Ground080, Ground051, Snow010A, Ground067, Ground109, Ground048, ThatchedRoof001A. Objects: Fabric036, Fabric061, Chainmail002, Leather026, Bark012, Plaster001, ThatchedRoof001A. All men, animals and buildings are modelled in code.
 
+## Licence
+
+The code and the game's own text are under the [MIT licence](LICENSE): use them as you like, and keep the copyright notice. The MIT licence does not cover work by other people, which keeps its own terms:
+
+- `music`: Creative Commons Attribution, with the credits above.
+- `js/data/sounds.js`: the galloping horses are CC BY 3.0, the other recordings CC0.
+- `img/commanders`: mostly public domain, some under Creative Commons or other free licences. `js/data/portraits.js` lists the source and licence of each picture.
+- `js/data/textures.js`: CC0, from ambientCG.
+- `fonts`: SIL Open Font License, with the licence texts in the folder.
+
 ## Checks (PowerShell)
 
 ```
