@@ -2,7 +2,9 @@
 
 A turn-based strategy game for the browser. 21 campaigns (84 battles) from Porus to the Sikh wars, and 48 conquest starts: 12 ages with four starting years each, from the fall of the Nandas in 321 BC to the road to Delhi in 1944. Every power on the map is playable.
 
-**To play:** double-click `index.html`. It works offline in Chrome, Edge or Firefox. Nothing to install.
+**Play it now:** [sounakghosh07.github.io/samrajya-wars-of-india](https://sounakghosh07.github.io/samrajya-wars-of-india/), in Chrome, Edge or Firefox on a computer or phone.
+
+**To play offline:** download this repository and double-click `index.html`. Nothing to install.
 
 Saves live in the browser. Use Menu, Save and load, Export to file to keep a copy or move to another computer.
 

@@ -4,13 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Samrajya: Wars of India</title>
+<meta name="description" content="A free strategy game of Indian history for the browser. 21 campaigns and 48 conquests, from 326 BC to 1945.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Samrajya: Wars of India">
+<meta property="og:description" content="A free strategy game of Indian history. Play it in your browser: 21 campaigns and 48 conquests, from 326 BC to 1945.">
+<meta property="og:url" content="https://sounakghosh07.github.io/samrajya-wars-of-india/">
+<meta property="og:image" content="https://sounakghosh07.github.io/samrajya-wars-of-india/img/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <canvas id="map" aria-label="Game map"></canvas>
 <div id="hud"></div>
-<main id="screen"></main>
+<main id="screen" class="on"><div class="boot" role="status"><b>Samrajya</b><span>Loading maps and armies…</span><i></i></div></main>
 <div id="toasts" aria-live="polite"></div>
 <noscript>This game needs JavaScript.</noscript>
 <script>
