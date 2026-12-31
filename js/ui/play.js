@@ -95,7 +95,7 @@
 
   /* let every other side play; show only what the player can see */
   const aiTurns = async () => {
-    const g = G.g, run = G.run, v = view, gone = () => run !== G.run; G.busy = true; hud(); let t0 = performance.now(), said = -1, hits = 0; const breath = () => new Promise((r) => setTimeout(r, 0)), cam = Object.assign({}, v.cam); v.userCam = 0; v.chain = true; S.story.enemyTurn(); if (cq()) S.story.ribbon('Other powers move', S.dateText(g), null, 'foe', 1300);
+    const g = G.g, run = G.run, v = view, gone = () => run !== G.run; G.busy = true; hud(); let t0 = performance.now(), said = -1, hits = 0; const breath = () => new Promise((r) => setTimeout(r, 0)), cam = v.mid ? v.mid() : Object.assign({}, v.cam); v.userCam = 0; v.chain = true; S.story.enemyTurn(); if (cq()) S.story.ribbon('Other powers move', S.dateText(g), null, 'foe', 1300);
     while (g.cur !== G.me && !g.over) {
       const s = g.cur, L = $('#think'); if (L) L.textContent = g.sides[s].f === 'local' ? 'The independent chiefs stir' : g.sides[s].n + (cq() ? ' is moving' : ' moves');
       if (!cq() && said !== s && S.unitsOf(g, s).length) { said = s; const foe = S.hostile(g, s, G.me); S.story.ribbon(foe ? 'Enemy turn' : 'Allied turn', g.sides[s].n, g.sides[s].f, foe ? 'foe' : '', 1500); if (v.speed <= 6) await v.wait(650); if (gone()) return; }
