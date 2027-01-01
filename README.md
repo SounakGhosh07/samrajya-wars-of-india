@@ -6,7 +6,7 @@ A turn-based strategy game for the browser. 21 campaigns (84 battles) from Porus
 
 **To play offline:** download this repository and double-click `index.html`. Nothing to install.
 
-Saves live in the browser. Use Menu, Save and load, Export to file to keep a copy or move to another computer.
+**Saving:** the game saves itself in the browser every turn, and Menu, Save slots holds three more. Menu, **Save to file** puts the game in a file on your phone or computer, and **Load from file**, there or on the title screen, opens it again on any device. Chrome and Edge ask where to keep the file. Other browsers put it in Downloads.
 
 The map is drawn in 3D by the graphics chip. On Automatic it lowers the sharpness first, and detail only after that, when the chip cannot keep up. You can also fix the picture quality in Settings. If the browser has no WebGL2, the game switches to a simpler flat map by itself, without close-ups or turning.
 
