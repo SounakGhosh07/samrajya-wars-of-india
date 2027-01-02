@@ -4,7 +4,7 @@
 #   Each browser draws in 3D, so only -AtOnce of them run together. -Only 'conquest&part=[345]' keeps the shares that match.
 param([string]$One = '', [int]$W = 1440, [int]$H = 900, [int]$TimeoutSec = 170, [string]$Shot = '', [int]$AtOnce = 4, [string]$Only = '')
 if (-not $One) {
-  $list = @(0..5 | ForEach-Object { "test=menus&part=$_/6" }) + (0..13 | ForEach-Object { "test=battles&part=$_/14" }) + (0..3 | ForEach-Object { "test=tactics&part=$_/4" }) + (0..3 | ForEach-Object { "test=play&part=$_/4" }) + (0..23 | ForEach-Object { "test=conquest&part=$_/24" })
+  $list = @("test=look") + @(0..5 | ForEach-Object { "test=menus&part=$_/6" }) + (0..13 | ForEach-Object { "test=battles&part=$_/14" }) + (0..3 | ForEach-Object { "test=tactics&part=$_/4" }) + (0..3 | ForEach-Object { "test=play&part=$_/4" }) + (0..23 | ForEach-Object { "test=conquest&part=$_/24" })
   if ($Only) { $list = @($list | Where-Object { $_ -match $Only }) }
   $wait = New-Object Collections.Queue (, $list); $run = @()
   while ($wait.Count -or $run.Count) {

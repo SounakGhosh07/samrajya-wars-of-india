@@ -70,22 +70,24 @@ void main(){vQ=aQ;vC=iC;vT=iT;vec3 p=iP.xyz;if(iV.w>0.){vec3 d=normalize(iV.xyz)
       let last = 0, beat = 16.7, skip = 0; const loop = (now) => {
         requestAnimationFrame(loop); if (now - last > 2 && now - last < 40) beat = beat * 0.9 + (now - last) * 0.1; last = now; if (!this.g || this.lost) { this.t0 = 0; return; }
         const busy = this.fx.length || this.active(), move = !this.demo && (busy || this.need); if (busy && !this.demo) this.awake = now; const quiet = now - this.awake, gap = move ? 0 : this.calm || quiet > (this.demo ? 60000 : 40000) ? 1e9 : this.demo ? (this.weak ? 46 : 30) : quiet > 10000 ? 62 : this.weak ? 46 : 30;
-        if (this.t0 && !(this.demo && this.need && this.calm) && now - this.t0 < gap) return; if (move && ++skip < Math.min(4, Math.round(13.9 / beat))) return; skip = 0;
-        const ms = now - this.t0, dt = this.t0 ? Math.min(0.1, ms / 1000) : 0.016; if (this.t0) { if (busy && move) this.pace(ms); else if (!move && gap < 100) this.pace(ms > gap + 26 ? ms : 19); } this.t0 = now; this.need = false; this.rest = !move; this.draw(dt); this.rest = false;
+        if (this.t0 && !(this.demo && this.need && this.calm) && now - this.t0 < gap) return; if (move && ++skip < Math.min(4, Math.round((this.weak ? 13.9 : 7) / beat))) return; skip = 0;
+        const ms = now - this.t0, dt = this.t0 ? Math.min(0.1, ms / 1000) : 0.016; if (this.t0) { if (busy && move) this.pace(ms); else if (!move && gap < 100 && ms > 125) this.pace(ms); } this.t0 = now; this.need = false; this.rest = !move; this.closeUp(!!(this.cinOn || this.cinHome)); this.draw(dt); this.rest = false;
       }; requestAnimationFrame(loop); this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.input(); window.addEventListener('resize', () => this.resize());
     }
-    /* where Automatic begins: built-in graphics and phones on medium, those with little memory on low */
-    first() { return !this.weak ? [2, 1] : (navigator.deviceMemory || 8) <= 4 ? [0, 1] : [1, (navigator.hardwareConcurrency || 8) <= 4 ? 0.74 : 0.86]; }
-    quality() { const w = { low: 0, mid: 1, high: 2 }[S.cfg.gfx]; [this.q, this.rs] = w === undefined ? this.first() : [w, 1]; this.fa = undefined; this.top = 1; this.up = false; this.fn = 0; this.resize(); }
+    /* where Automatic begins: full detail, a little less sharp on built-in graphics. Phones and machines with little memory start on medium */
+    first() { return !this.weak ? [2, 1] : (navigator.deviceMemory || 8) <= 4 || matchMedia('(pointer: coarse)').matches ? [1, 0.92] : [2, 0.78]; }
+    quality() { const w = { low: 0, mid: 1, high: 2 }[S.cfg.gfx]; [this.q, this.rs] = w === undefined ? this.first() : [w, 1]; this.pre = null; this.tries = 0; this.fa = undefined; this.top = 1; this.up = false; this.fn = 0; this.resize(); }
     /* lower the picture quality when the machine cannot keep up */
     pace(ms) {
-      const want = { low: 0, mid: 1, high: 2 }[S.cfg && S.cfg.gfx]; if (want !== undefined) { if (want !== this.q || this.rs !== 1) this.quality(); return; }
+      const want = { low: 0, mid: 1, high: 2 }[S.cfg && S.cfg.gfx]; if (want !== undefined) { if (!this.pre && (want !== this.q || this.rs !== 1)) this.quality(); return; }
       const spike = ms > 45 && !(this.lms > 45); this.lms = ms; if (spike || ms > 400) return; ms = Math.min(ms, 110); this.fa = this.fa === undefined ? ms : this.fa * 0.92 + ms * 0.08; this.fn = (this.fn || 0) + 1;
       const f = this.fa, n = this.fn, step = (rs, q) => { this.fn = 0; this.fa = undefined; if (q !== undefined) this.q = q; this.rez(rs); };
       /* first draw fewer dots, then drop detail; try for more again once there is time to spare */
-      if (f > 23 && n > (f > 34 ? 12 : 28)) { if (this.up) { this.top = this.rs * 0.97; this.up = false; } const low = [0.74, 0.72, 0.62][this.q]; if (this.rs > low + 0.01) step(Math.max(low, this.rs * S.clamp(Math.sqrt(18 / f), 0.78, 0.95))); else if (f > 30 && n > 45 && this.q > 0) step(this.q > 1 ? 0.9 : 1, this.q - 1); }
-      else if (f < 17.6 && n > 200) { this.up = false; const t = Math.min(this.top || 1, this.rs * 1.08); if (t > this.rs + 0.01) { step(t); this.up = true; } else this.fn = 0; }
+      if (f > 23 && n > (f > 34 ? 12 : 28)) { if (this.up) { this.top = this.rs * 0.97; this.up = false; } const low = [0.92, 0.72, 0.62][this.q]; if (this.rs > low + 0.01) step(Math.max(low, this.rs * S.clamp(Math.sqrt(18 / f), 0.78, 0.95))); else if (f > 30 && n > 45 && this.q > 0 && !this.pre) step(this.q > 1 ? 0.9 : 1, this.q - 1); }
+      else if (f < 17.6 && n > 200) { this.up = false; const t = Math.min(this.top || 1, this.rs * 1.08); if (t > this.rs + 0.01) { step(t); this.up = true; } else if (this.q < this.first()[0] && !this.pre && (this.tries || 0) < 3) { this.tries = (this.tries || 0) + 1; this.top = 1; step(this.q ? 0.78 : 0.86, this.q + 1); } else this.fn = 0; }
     }
+    /* a fight seen close up: keep what the map used, and give it back afterwards */
+    closeUp(on) { if (on === !!this.pre) return; this.fa = undefined; this.fn = 0; this.up = false; if (on) { this.pre = [this.q, this.rs, this.top]; if (this.q < 1) { this.q = 1; this.rez(0.8); } } else { [this.q, this.rs, this.top] = this.pre; this.pre = null; this.rez(); } }
     /* dots drawn across the picture, as a share of the screen's own */
     rez(rs) { if (rs) this.rs = rs; const k = (this.dpr || 1) * [0.66, 0.85, 1][this.q] * this.rs, w = Math.max(2, Math.round(this.vw * k)), h = Math.max(2, Math.round(this.vh * k)); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; this.need = true; } }
     dirty() { this.need = true; this.hsD = true; }
@@ -256,10 +258,10 @@ void main(){vQ=aQ;vC=iC;vT=iT;vec3 p=iP.xyz;if(iV.w>0.){vec3 d=normalize(iV.xyz)
   });
 
   S.View2D = S.View;
-  /* a note stays in the browser while the 3D map starts. If it is still there on the next visit, that start never finished: use Low, and after a second time the flat map */
-  const NOTE = 'samrajya_3d', note = (v) => { try { if (v === undefined) return +localStorage.getItem(NOTE) || 0; if (v) localStorage.setItem(NOTE, v); else localStorage.removeItem(NOTE); } catch (e) { /* no storage */ } return 0; };
+  /* a note stays in this tab while the 3D map starts. If it is still there after a reload, that start never finished: begin on low this time, and after a second time show the flat map */
+  const NOTE = 'samrajya_3d', note = (v) => { try { if (v === undefined) return +sessionStorage.getItem(NOTE) || 0; if (v) sessionStorage.setItem(NOTE, v); else sessionStorage.removeItem(NOTE); } catch (e) { /* no storage */ } return 0; };
   S.forget3D = () => note(0);
-  S.View = function (cv) { const died = note(); if (died > 1) { S.flat = true; S.why2D = '3D start failed twice'; } else if (died && S.cfg && S.cfg.gfx !== 'low') { S.cfg.gfx = 'low'; if (S.saveCfg) S.saveCfg(); } if (died > 1) note(3); if ((died === 1 || died === 2) && S.ui) setTimeout(() => S.ui.toast(died > 1 ? 'The 3D map did not start on this machine, so this is the simpler flat map. Choose a picture quality in Settings to try 3D again.' : 'The game stopped while starting last time, so picture quality is now Low. You can change it in Settings.'), 1500);
-    if (!S.flat) { note(died + 1); const done = () => note(0); setTimeout(done, 12000); window.addEventListener('pagehide', done); }
+  S.View = function (cv) { const died = note(); if (died > 1) { S.flat = true; S.why2D = '3D start failed twice'; note(3); } if ((died === 1 || died === 2) && S.ui) setTimeout(() => S.ui.toast(died > 1 ? 'The 3D map did not start on this machine, so this is the simpler flat map. Choose a picture quality in Settings and reload to try 3D again.' : 'The game stopped while starting last time, so it begins with a lighter picture.'), 1500);
+    if (!S.flat) { note(died + 1); const done = () => note(0); setTimeout(done, 12000); window.addEventListener('pagehide', done); if (died) View3D.prototype.first = () => [0, 1]; }
     if (!S.flat) try { return new View3D(cv); } catch (e) { S.why2D = String((e && e.message) || e); console.warn('3D view not available: ' + S.why2D); const n = cv.cloneNode(false); cv.replaceWith(n); const o = document.getElementById('over'); if (o) o.remove(); cv = n; } return new S.View2D(cv); };
 })();

@@ -4,7 +4,7 @@
   const S = window.SAM, $ = (q, r) => (r || document).querySelector(q), E = S.esc; S.$ = $;
   const store = { get(k, d) { try { const v = localStorage.getItem('samrajya.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('samrajya.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } }, raw(k) { try { return localStorage.getItem('samrajya.' + k); } catch (e) { return null; } }, put(k, t) { try { localStorage.setItem('samrajya.' + k, t); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem('samrajya.' + k); } catch (e) { /* private mode */ } } };
   S.store = store;
-  S.cfg = Object.assign({ years: 6, fog: true, fatigue: true, diff: 1, speed: 1, vol: 0.6, mus: 0.5, unlock: false, warn: true, hints: true, follow: true, cine: 'mine', gfx: 'auto' }, store.get('cfg', {})); S.saveCfg = () => { store.set('cfg', S.cfg); S.audio.vol = S.cfg.vol; S.audio.music = S.cfg.mus; }; S.audio.vol = S.cfg.vol; S.audio.music = S.cfg.mus;
+  S.cfg = Object.assign({ years: 6, fog: true, fatigue: true, diff: 1, speed: 1, vol: 0.6, mus: 0.5, unlock: false, warn: true, hints: true, follow: true, cine: 'mine', gfx: 'auto' }, store.get('cfg', {})); /* an early online version could save Low by itself */ if (!S.cfg.v) { S.cfg.v = 1; if (S.cfg.gfx === 'low') { S.cfg.gfx = 'auto'; store.set('cfg', S.cfg); } } S.saveCfg = () => { store.set('cfg', S.cfg); S.audio.vol = S.cfg.vol; S.audio.music = S.cfg.mus; }; S.audio.vol = S.cfg.vol; S.audio.music = S.cfg.mus;
   S.progress = store.get('progress', {}); S.record = (id, grade) => { if (grade > (S.progress[id] || 0)) { S.progress[id] = grade; store.set('progress', S.progress); } };
   S.DIFF = ['Easy', 'Normal', 'Hard'];
 

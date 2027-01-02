@@ -11,7 +11,7 @@
   };
   /* does this fight deserve a close look? */
   P3.cineOn = function (ev, snap) {
-    const c = S.cfg && S.cfg.cine, a = snap[ev.a], d = ev.d ? snap[ev.d] : null; if (!c || c === 'off' || this.calm || this.demo || this.q < 1 || this.speed > 2.7 || !a || (!d && ev.ranged && U[ev.at].c === 'nav')) return false; if (c === 'all') return true;
+    const c = S.cfg && S.cfg.cine, a = snap[ev.a], d = ev.d ? snap[ev.d] : null; if (!c || c === 'off' || this.calm || this.demo || this.speed > 2.7 || !a || (!d && ev.ranged && U[ev.at].c === 'nav')) return false; if (c === 'all') return true;
     const big = (ev.dead || []).length || (ev.rout || []).length || (ev.gens || []).length || ev.panic || ev.fellOpen || ev.pin || ev.flank === 2 || (d && a.gen && d.gen); return a.s === this.me || (ev.ds === this.me && !!big);
   };
   /* choose the side with the clearest view: few hills, towns or other troops in the way, and not too far to turn */

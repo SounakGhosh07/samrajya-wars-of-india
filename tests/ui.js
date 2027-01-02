@@ -1,4 +1,4 @@
-/* Drives the real interface. index.html#test=menus | battles | tactics | play | conquest | shot   Results go to <pre id="out"> */
+/* Drives the real interface. index.html#test=look | menus | battles | tactics | play | conquest | shot   Results go to <pre id="out"> */
 (async function () {
   'use strict';
   const S = window.SAM, h = new URLSearchParams(location.hash.slice(1)), what = h.get('test'), out = document.createElement('pre'), errs = []; let ok = 0; out.id = 'out'; out.style.cssText = 'display:none'; document.body.appendChild(out);
@@ -21,7 +21,21 @@
   const endTurn = async () => { const g = G.g, t = g.turn; if (g.over || !$('[data-h="end"]')) return; $('[data-h="end"]').click(); await frame(); await idle(); eq(g.over || g.turn === t + 1, 'turn did not advance: ' + g.id + ' ' + t + ' to ' + g.turn); eq(g.over || (g.cur === G.me && $('[data-h="end"]')), 'player did not get the turn back'); };
 
   try {
-    if (what === 'menus') {
+    if (what === 'look') {
+      /* the picture and the close-up fights: no picture quality, chosen or automatic, may take the fights away */
+      S.cfg.gfx = 'auto'; S.cfg.cine = 'mine'; S.cfg.speed = 1; const phone = matchMedia('(pointer: coarse)').matches, inf = (x) => !['nav', 'sup'].includes(S.UNITS[x.t].c), nap = (ms) => new Promise((r) => setTimeout(r, ms));
+      const g = S.newBattle('panipat1', { seed: 4, diff: 1, fog: false, fatigue: true }); S.startGame(g, true); await nap(400); while (S.forgeLeft()) await nap(50); S.ui.closeAll(); const v = G.view, M = g._M; v.speed = 1; v.quality(); eq(v instanceof S.View3D, 'no 3D map: ' + S.why2D);
+      eq(phone || v.q === 2, 'Automatic starts at detail ' + v.q); eq(v.cv.width >= Math.floor(v.vw * v.dpr * (phone ? 0.75 : 0.77)), 'blurred at the start: ' + v.cv.width + ' of ' + v.vw * v.dpr); const q0 = v.q, w0 = v.cv.width; await nap(2500); eq(v.q === q0 && v.cv.width === w0, 'picture got worse at rest: ' + q0 + ' ' + w0 + ' to ' + v.q + ' ' + v.cv.width);
+      const flat = (i) => !g._at[i] && !g._ca[i] && !M.riv[i] && M.t[i] === S.T.plain, mineU = g.units.filter((x) => x.s === G.me && inf(x)), foes = g.units.filter((x) => x.s !== G.me && inf(x)); let n = 0;
+      for (const q of [2, 1, 0]) {
+        const u = mineU[n], e = foes[n]; n++; let spot = -1; for (let i = 0; i < M.n && spot < 0; i++) if (flat(i) && S.dist(M, i, e.i) === 1) spot = i; if (spot < 0) { bad('no room for fight ' + q); continue; } g._at[u.i] = null; u.i = spot; g._at[spot] = u; u.act = false; u.hp = e.hp = 100; u.mor = e.mor = 80; v.syncD = false; v.sync();
+        v.q = q; v.rez(1); const ev = S.doAttack(g, u, e.i); if (!ev) { bad('no attack at detail ' + q); continue; } let top = 0, inside = 9; const tm = setInterval(() => { top = Math.max(top, v.cin || 0); if (v.pre) inside = Math.min(inside, v.q); }, 20); await v.play(ev); clearInterval(tm); for (let k = 0; k < 60 && (v.cinOn || v.cinHome || v.pre); k++) await nap(50); eq(top > 0.5, 'no close-up at detail ' + q); eq(inside >= 1 && inside < 9, 'close-up drawn at detail ' + inside); eq(!v.pre && v.q === q, 'after a close-up detail went from ' + q + ' to ' + v.q);
+      }
+      /* a heavy moment lowers the picture, a quiet one brings it back */
+      v.quality(); for (let k = 0; k < 900; k++) v.pace(60); eq(v.q === 0, 'a slow machine stays at detail ' + v.q); for (let k = 0; k < 4000; k++) v.pace(12); eq(v.q === v.first()[0], 'detail does not come back: ' + v.q); v.quality();
+      /* asleep when left alone, awake at a touch */
+      for (let k = 0; k < 120 && (v.active() || v.fx.length); k++) await nap(50); v.awake = performance.now() - 60000; await nap(300); let d = 0; const dr = v.draw; v.draw = function (a) { d++; return dr.call(this, a); }; await nap(500); eq(d === 0, 'still drawing when left alone: ' + d); window.dispatchEvent(new Event('focus')); await nap(700); delete v.draw; eq(d > 2, 'does not wake'); text('battle');
+    } else if (what === 'menus') {
       S.menu(); await wait(2); text('title'); layout('title'); await click('[data-a="set"]'); layout('settings'); await click('.win [data-a="seg"]', true); await click('.win .x'); await click('[data-a="help"]'); for (const b of $$('.tabs button')) { const k = b.dataset.k; await click('.tabs [data-k="' + k + '"]'); text('help ' + k); layout('help ' + k); } S.cfg.speed = 60; S.cfg.vol = S.audio.vol = 0; S.cfg.mus = S.audio.music = 0; S.cfg.diff = 1; await click('.win .x'); await click('[data-a="cred"]'); text('credits'); layout('credits'); eq(/Kevin MacLeod/.test($('.win').innerText) && /Nerevarin/.test($('.win').innerText) && /McKinney/.test($('.win').innerText), 'a sound credit is missing'); await click('.win .x'); await click('[data-a="load"]'); layout('load'); await click('.win .x');
       await click('[data-a="camp"]'); eq($$('.card').length === S.CAMPAIGNS.length, 'campaign cards ' + $$('.card').length); text('campaigns'); layout('campaigns'); for (const c of mine(S.CAMPAIGNS)) { S.campaign(c.id); eq($$('.battle').length === 4 && $$('.battle:not(:disabled)').length === 1, 'battle list of ' + c.id); text(c.id); layout(c.id); } for (const id of mine(Object.keys(S.BATTLE))) { S.briefing(id); await frame(); text('briefing ' + id); layout('briefing ' + id); }
       S.conquestMenu(); eq($$('[data-a="age"]').length === 12 && S.ERA_LIST.length === 48, 'ages ' + $$('[data-a="age"]').length + ', starts ' + S.ERA_LIST.length);
