@@ -36,7 +36,7 @@
         /* replacements, but none while the enemy stands next to them */
         if (calm && !u.rout && u.hp < k.hp && sup[u.i] && !sd.unpaid) {
           const pc = M.prov[u.i] >= 0 ? g.cities[M.prov[u.i]] : null;
-          if (pc && pc.own === s && !S.besieged(g, pc)) { const want = Math.min(k.hp - u.hp, home ? 13 : 5), men = (want / 100) * Math.max(4, k.men); if (pc.men >= men) { pc.men -= men; u.hp += want; sd.gold -= want * k.g * 0.006; } }
+          if (pc && pc.own === s && !S.besieged(g, pc)) { const want = Math.min(k.hp - u.hp, home ? 13 : 5), men = (want / 100) * Math.max(4, k.men); const fee = want * k.g * 0.006; if (pc.men >= men && (sd.f === 'local' || sd.gold >= fee)) { pc.men -= men; u.hp += want; if (sd.f !== 'local') sd.gold -= fee; S.book(g, s, 'Replacements for worn units', -fee); } }
         }
       } else if (home && calm && !S.besieged(g, c)) u.hp = Math.min(k.hp, u.hp + 4);
       if (u.rout && u.mor >= 30 && !S.inZoc(g, s, u.i)) u.rout = false; else if (u.rout && u.mor >= 40) u.rout = false;

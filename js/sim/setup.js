@@ -126,6 +126,13 @@
     if (u && u.gen && u.gen !== id) g.gens[u.gen] = { st: 'free', s: u.s };
     if (u) { u.gen = id; g.gens[id] = { st: 'unit', u: u.id, s: u.s }; } else g.gens[id] = { st: 'free', s: st ? st.s : undefined };
   };
+  /* Some commanders are listed for two powers, such as Bengal and the Mughals. Whoever is offered to the player belongs to the player from
+     then on, or a computer player would put him to work on its next turn. fix: an older save, where that may already have happened. */
+  S.claimGens = (g, fix) => {
+    const s = g.sides.findIndex((x) => x.human && x.alive); if (g.mode !== 'conquest' || s < 0) return;
+    if (fix && !g.claim) for (const G of S.eraGens(S.ERAS[g.id], g.sides[s].f, g.year)) { const st = g.gens[G.id]; if (!st || !(st.s >= 0) || st.s === s || !['free', 'unit'].includes(st.st) || !S.eraGens(S.ERAS[g.id], g.sides[st.s].f, g.year).includes(G) || g.log.some((l) => JSON.stringify(l).includes(G.n + ' has betrayed'))) continue; if (st.u && g._byId[st.u]) g._byId[st.u].gen = null; g.gens[G.id] = { st: 'free', s }; }
+    g.claim = 1; for (const id of S.gensForSide(g, s)) { const st = g.gens[id]; if (!st || st.s === undefined) g.gens[id] = Object.assign({ st: 'free' }, st, { s }); }
+  };
   /* conquest: AI sides put spare generals to work */
   S.fillGenerals = (g, only) => {
     g.sides.forEach((sd, s) => {

@@ -156,7 +156,7 @@
     /* added later: always at the end, because saved games know a town by its place in this list */
     bannu: ['Bannu', 70.6, 33.0, 1, 1, 'h'], leh: ['Leh', 77.6, 34.15, 1, 2, ''], punakha: ['Punakha', 89.6, 27.5, 1, 2, ''], kohima: ['Kohima', 94.1, 25.67, 1, 1, ''], rewa: ['Rewa', 81.3, 24.4, 1, 2, ''], salem: ['Salem', 78.15, 11.8, 1, 1, '']
   };
-  S.INDIA.CITIES = C;
+  S.INDIA.CITIES = C; S.INDIA.RIVERS = RIVERS;
 
   let cached = null;
   S.buildIndia = () => {

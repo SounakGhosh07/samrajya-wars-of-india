@@ -30,16 +30,38 @@ The map is drawn in 3D by the graphics chip. On Automatic it lowers the sharpnes
 - **Rivers:** attacking while standing in a great river halves your blow, makes the answer half as hard again and costs morale. Guns suffer most, elephants least. A ford or a friendly boat alongside helps. Troops caught in a river have half their defence.
 - **Ground:** hills and mountains protect and add 15% to blows struck downhill, foot waiting in a forest ambush at +18%, and charges need firm, open, level ground.
 
+**The land decides:** what a town can raise depends on where it is, not only on who rules it. No elephants from Kabul, no camels from Bengal, dear horses in the south and east.
+
+**The people of each age:** every one of the 48 starting years has five short lives (a farmer, a maker, a soldier, a trader, a woman) and one witness of the time. Each names its source and says how good the evidence is, and direct quotations were checked against the printed translations. In a conquest the game also counts what your reign cost ordinary people. Any page can be saved as a picture.
+
+**Atlas of India:** who ruled where at 48 moments from 321 BC to 1944, as one moving map, with a short note on what really followed each. Borders are approximate, and before about 1000 AD very approximate. Save any map as a picture, or the whole run as a video.
+
+**History, played again:** the computer played every start many times over, and this screen shows who came first. It describes the rules of the game and proves nothing about the past.
+
+**Speak with a ruler:** in a conquest, open Courts and press Speak with. Type what you want and what you will give for it. Without an AI key, fixed rules on your own computer answer and nothing is sent anywhere. With one, your words and a short summary of the game go to the service you chose, whose AI answers; the game’s own rules still decide every deal. The answers are written for the game and are not quotations.
+
+**Marriage, vassals and giving up:** Courts also lets you join two ruling houses by marriage, ask a vassal for extra money, change the share it pays, demand that a beaten ruler hand over everything in exchange for life, or do so yourself. Realm lists what each vassal pays. The family trees in `js/data/families.js` were written from memory and have not been checked against sources.
+
+**Rulers who answer through AI, with your own key:** open Settings, AI for talks, choose a service and paste your key. The page asks the service directly, so there is nothing to install or start: open `index.html` from the folder, or play online. Services: [Groq](https://console.groq.com/keys) (recommended, has a free allowance), OpenAI, Claude, Grok, Gemini, OpenRouter, Mistral, DeepSeek, Together, Cerebras, and any other address in the OpenAI style, such as Ollama or LM Studio on your own computer. The model can be left on Automatic. It must be able to use tools. If a service refuses an optional setting, the game leaves it out and asks again.
+
+- **Where the key goes:** only to the service it belongs to. It is forgotten when you close the tab, unless you tick Remember. It is then stored unencrypted in this browser, where browser extensions and other pages on the same web address could read it, so do not do that on a shared computer. It is never written into a save. Use a key with a spending limit if your service offers one. Anything it costs goes to your account there.
+- **How it plays:** the AI is an agent with tools. It works out what you want in any wording or language, has the terms weighed by the rules of the game, looks up powers and towns, haggles, and remembers your earlier talks in that game. Several terms can go into one bargain. Nothing is signed until you agree. If it cannot answer, the window says why and offers to try again. A message takes one to three requests. On Groq, two other models take over when the free allowance of the first runs out.
+- **Personas:** each of the 208 courts has a file in `personas/` with its introduction, behaviour type, way of speaking, wants, red lines, data and rulers. Edit them freely, then run `personas\pack.ps1`, so that the game also sees the change when opened straight from the folder.
+- **Claude:** the game allows Anthropic to answer with another Claude model if the chosen one declines a question. Claude Opus 5.6 needs an account that keeps data for 30 days.
+- **To add a service:** add one line to the list at the top of `js/ui/providers.js`.
+
+**The end of a conquest** shows your years as a moving map beside what really happened, and saves as a picture or a video to share.
+
 **Sound:** recorded battle sounds and Indian music. Settings has a separate volume for each. Browsers start sound only after your first click.
 
 ## Where things are
 
 | Folder | What it holds |
 |---|---|
-| `js/data` | `textures.js` holds the photographed surfaces. Units, factions, generals, the India map with the old names of towns, campaigns, eras, battle balance |
+| `js/data` | `outcomes.js` says what really followed each conquest start. `reruns.js` holds the results of the computer’s replays and is made by machine. `textures.js` holds the photographed surfaces. Units, factions, generals, the India map with the old names of towns, campaigns, eras, battle balance |
 | `js/sim` | Rules: combat, morale, supply, economy, diplomacy, computer players. Never touches the page. |
 | `js/render` | The 3D map: `view3d.js` camera, light and labels; `land.js` ground and water; `turf.js` ground surfaces, grass and crops; `matter.js` cloth, metal, skin and hide; `clay.js` and `body.js` sculpted men and animals; `rigs.js` uniforms, weapons and movements; `trees.js` trees; `mesh.js` towns and other shapes; `forge.js` builds the models in the background; `stage.js` marching and fighting; `cine.js` close-up battles; `gallery.js` unit pictures and title scene. `view.js`, `terrain.js` and `sprites.js` are the flat map. |
-| `js/ui` | Menus, battle and conquest screens. `story.js` explains each fight and enemy turn. `icons.js` holds the icons and the metal frames. |
+| `js/ui` | Menus, battle and conquest screens. `atlas.js` draws the political map, its films and pictures, with `film.js` making the MP4; `history.js` holds the atlas, replay and end screens; `talk.js` the conversations, with `mind.js` for the optional AI and `providers.js` for the services and keys. `story.js` explains each fight and enemy turn. `icons.js` holds the icons and the metal frames. |
 | `music` | The six pieces of music. `js/audio.js` says which plays when, and `js/data/sounds.js` holds the battle recordings as text. |
 | `css/style.css` | Colours, buttons, windows and phone layout. The colours are named at the top. |
 | `img/commanders` | Pictures of the generals. `js/data/portraits.js` lists where each one came from. |
@@ -88,6 +110,7 @@ The code and the game's own text are under the [MIT licence](LICENSE): use them 
 .\tests\par.ps1 "what=fate&n=3&turns=48" 12 who grows and who falls in each start
 .\tests\run.ps1 "what=budget"               powers whose army costs more than they earn
 .\tests\ui.ps1                               taps through every screen
+.\tests\reruns.ps1                           plays every start 21 times and rebuilds js/data/reruns.js (about an hour)
 .\tests\balance.ps1                          retunes army sizes in every battle
 .\tests\balance.ps1 -Id 'maurya,plassey'     only these campaigns or battles
 ```

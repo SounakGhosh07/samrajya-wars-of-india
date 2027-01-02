@@ -261,7 +261,7 @@
 
   /* ---- saving ---- */
   S.freeze = (g) => JSON.stringify(g, (k, v) => (k[0] === '_' ? undefined : v));
-  S.thaw = (txt) => { const g = JSON.parse(txt); g._M = g.mode === 'battle' ? S.battleMap(S.BATTLE[g.id]) : S.buildIndia(); if (g.mode === 'conquest') S.addTowns(g); S.index(g); return g; };
+  S.thaw = (txt) => { const g = JSON.parse(txt); g._M = g.mode === 'battle' ? S.battleMap(S.BATTLE[g.id]) : S.buildIndia(); if (g.mode === 'conquest') { S.addTowns(g); /* older games kept debts as a treasury below nothing */ for (const x of g.sides) if (x.gold < 0) { x.owed = (x.owed || 0) - x.gold; x.gold = 0; x.bal = 0; } } S.index(g); S.claimGens(g, true); return g; };
   /* towns added to the map after a game was saved join it under their own chiefs */
   S.addTowns = (g) => { const L = g.sides.length - 1; for (const c of g._M.cities.slice(g.cities.length)) { const size = S.townSize(c.id, g.year), garm = Math.round(18 + size * 8 + c.w * 6); g.cities.push({ id: c.id, n: S.townName(c.id, g.year), i: c.i, size, wm: c.w * 40, w: c.w * 40, own: L, orig: L, gar: garm, garm, food: size + c.w * 3 + 3, foodm: size + c.w * 3 + 3, port: c.port, horse: c.horse, ele: c.ele, salt: c.salt, men: size * 22, unrest: 0 }); } };
 })();

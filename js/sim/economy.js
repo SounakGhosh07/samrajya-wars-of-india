@@ -33,6 +33,7 @@
     for (const v of e.vassals || []) { const a = sx(v[0]), b = sx(v[1]); if ((a < 0 || b < 0) && (wis.includes(v[0]) || wis.includes(v[1]))) continue; if (a < 0 || b < 0) throw new Error(eraId + ': bad vassal ' + v); g.sides[a].lord = b; g.sides[a].trib = v[2] || 0.2; g.sides[a].auto = v[3] || 0; const q = S.rel(g, a, b); q.st = 'ally'; q.base = 15; }
     /* a power that already rules most of the land has to do more than sit still to win */
     const all0 = S.sum(g.cities, (c) => c.size); g.sides.forEach((s, k) => { if (s.f === 'local') return; const st = S.standing(g, k); s.goal = S.clamp(Math.max(0.62, st.own / all0 + 0.14), 0, 0.92); s.goal2 = S.clamp(Math.max(0.8, (st.own + st.vas) / all0 + 0.12), 0, 0.96); });
+    S.claimGens(g);
     /* armies in proportion to land */
     for (let k = 0; k < L; k++) {
       const x = e.facs[ids[k]], cs = S.citiesOf(g, k), n = Math.max(3, Math.round((S.sum(cs, (c) => c.size) * 0.42 + 2) * (x.mil || 1)));
@@ -42,12 +43,15 @@
       S.fillGeneralsFor(g, k);
     }
     /* independent chiefs hold their own towns */
-    for (const c of S.citiesOf(g, L)) if (S.hash(c.i, e.year, 5) < 0.6) { const r = S.roster('local', e.year), t = S.pick(g, Object.keys(r).filter((q) => q !== 'train')); if (!g._at[c.i]) S.newUnit(g, L, t, c.i, { q: 1 }); }
+    for (const c of S.citiesOf(g, L)) if (S.hash(c.i, e.year, 5) < 0.6) { const r = S.roster('local', e.year), t = S.pick(g, Object.keys(r).filter((q) => q !== 'train' && !S.placeOf(c, q, e.year).no)); if (!g._at[c.i]) S.newUnit(g, L, t, c.i, { q: 1 }); }
     /* A town on the map stands for a wide country. What the ruler draws from the villages, forests and customs posts around the first towns pays for the army the power really kept, and goes with those towns. */
     g.sides.forEach((s, k) => { if (s.f === 'local') return; const inc = S.sum(S.citiesOf(g, k), (c) => BASE[c.size] * (c.port ? 1.3 : 1)), up = S.sum(S.unitsOf(g, k), (u) => U[u.t].up * 1.25); s.home = Math.round(S.clamp(up * 0.97 - inc * (1 - (s.lord !== null ? s.trib : 0)) - s.sub * 0.8, 0, 12 + inc)); });
     g._setup = 0; S.rollWeather(g); S.refresh(g); S.startSide(g);
-    S.log(g, 'The struggle for India begins: ' + e.name + '.', 0, 'event'); return g;
+    S.log(g, 'The struggle for India begins: ' + e.name + '.', 0, 'event'); g.chron = { s: g.cities.map((c) => c.own), t: g.turn, d: [] }; return g;
   };
+  /* the chronicle: who held each town at the start, then every change as turn, town, new owner. Saves from before it existed begin it now. */
+  S.ownAt = (ch, turn) => { const o = ch.s.slice(); for (let k = 0; k < ch.d.length && ch.d[k] <= turn; k += 3) o[ch.d[k + 1]] = ch.d[k + 2]; return o; };
+  S.chronicle = (g) => { if (!g.chron) g.chron = { s: g.cities.map((c) => c.own), t: g.turn, d: [] }; const H = g.chron, o = S.ownAt(H, 1e9); g.cities.forEach((c, k) => { if (o[k] !== c.own) { if (k >= H.s.length) H.s[k] = c.own; else H.d.push(g.turn, k, c.own); } }); };
   S.fillGeneralsFor = (g, k) => { const h = g.sides[k].human; g.sides[k].human = false; S.fillGenerals(g, k); g.sides[k].human = h; };
 
   /* cached per round: borders and strength */
@@ -68,6 +72,12 @@
     if (c.port) v += BASE[c.size] * (S.season(g.month) === 'monsoon' && g._M.westSea(c.i) ? 0 : 0.4);
     v *= 1 - c.unrest / 125; if (c.sg) v *= 0.1; return v;
   };
+  /* ---- the account book. Every change of the player's gold is written down with its reason, so nothing disappears unseen.
+     Call it after the change. Anything that slipped past shows up as "Not accounted for". ---- */
+  S.book = (g, s, x, v) => {
+    const sd = g.sides[s]; if (!sd || !sd.human || g.mode !== 'conquest') return; const L = (sd.book = sd.book || []), put = (x, v) => { if (Math.abs(v) < 0.005) return; const o = L.find((q) => q.t === g.turn && q.x === x); if (o) o.v += v; else L.push({ t: g.turn, d: S.dateText(g), x, v }); };
+    if (sd.bal !== undefined) put('Not accounted for', Math.round((sd.gold - sd.bal - v) * 100) / 100); put(x, v); sd.bal = sd.gold; while (L.length && g.turn - L[0].t > 6) L.shift();
+  };
   S.budget = (g, s) => {
     const sd = g.sides[s], inc = S.sum(S.citiesOf(g, s), (c) => S.cityIncome(g, c)), up = S.sum(g.units, (u) => (u.s === s ? U[u.t].up * 1.25 : 0)); let trib = 0, pay = 0;
     if (sd.lord !== null) pay = inc * sd.trib; g.sides.forEach((x, k) => { if (x.alive && x.lord === s) trib += S.sum(S.citiesOf(g, k), (c) => S.cityIncome(g, c)) * x.trib; });
@@ -75,7 +85,11 @@
   };
   S.startConquestSide = (g, s) => {
     const sd = g.sides[s]; if (sd.f === 'local') { for (const c of S.citiesOf(g, s)) c.men = Math.min(c.size * 25, c.men + 1); return; }
-    const b = S.budget(g, s); sd.gold += b.net; sd.last = b; const nC = S.citiesOf(g, s).length, over = Math.max(0, nC - Math.max(26, sd.hold || 0)) * 0.1 * (0.35 + sd.wear / 40), capC = S.city(g, sd.cap), era = S.ERAS[g.id].facs[sd.f], frail = era && era.hold < 1 ? (1 - era.hold) * 10 : 0;
+    for (const q of S.dues(g, s)) { sd.dues = sd.dues || {}; sd.dues[q.k] = (sd.dues[q.k] || 0) + q.pay; }
+    const b = S.budget(g, s), lender = sd.lord !== null ? g.sides[sd.lord].n : ''; for (const [x, v] of [['Revenue of ' + S.MONTHS[g.month - 1], b.inc], ['Tribute from vassals', b.trib], ['Countryside and customs', b.home], ['Remittances from home', b.sub], ['Aid', b.aid], ['Tribute to ' + lender, -b.pay], ['Pay and supplies', -b.up]]) { sd.gold += v; S.book(g, s, x, v); } sd.last = b;
+    /* the treasury never goes below nothing. What it cannot pay is owed to the army, and paid first when money comes in */
+    if (sd.gold < 0) { const v = -sd.gold; sd.gold = 0; sd.owed = Math.min(300, (sd.owed || 0) + v); S.book(g, s, 'Pay that could not be paid', v); } else if (sd.owed) { const v = Math.min(sd.owed, sd.gold); sd.gold -= v; sd.owed = sd.owed - v < 0.5 ? 0 : sd.owed - v; S.book(g, s, 'Back pay to the army', -v); }
+    const nC = S.citiesOf(g, s).length, over = Math.max(0, nC - Math.max(26, sd.hold || 0)) * 0.1 * (0.35 + sd.wear / 40), capC = S.city(g, sd.cap), era = S.ERAS[g.id].facs[sd.f], frail = era && era.hold < 1 ? (1 - era.hold) * 10 : 0;
     for (const c of S.citiesOf(g, s)) {
       c.men = Math.min(c.size * 30, c.men + c.size * 0.62 * (1 - c.unrest / 110) * (c.sg ? 0 : 1)); c.made = 0;
       if (c.horse) sd.horse += 0.35 * c.size; if (c.ele) sd.elep += 0.14 * c.size; if (c.salt) sd.powder += 0.7 * c.size; if (c.port) { sd.powder += 0.25 * c.size; if (!(S.season(g.month) === 'monsoon' && g._M.westSea(c.i))) sd.horse += 0.12 * c.size; }
@@ -83,10 +97,9 @@
       if (c.unrest > (c.orig !== s ? 55 : 78) && !held && S.chance(g, (c.unrest - 45) / 420)) S.revolt(g, c);
     }
     sd.horse = Math.min(40, sd.horse); sd.elep = Math.min(20, sd.elep); sd.powder = Math.min(80, sd.powder);
-    if (sd.gold < 0) {
-      sd.unpaid++; if (sd.unpaid === 1) S.log(g, sd.n + ' cannot pay its soldiers.', s, 'bad');
+    if (sd.owed > 0) {
+      sd.unpaid++; if (sd.unpaid === 1) { S.log(g, sd.n + ' cannot pay its soldiers.', s, 'bad'); if (sd.human) g.news.push('The treasury is empty and ' + Math.ceil(sd.owed) + ' gold of pay is owed to your army. After three turns unpaid, units may mutiny. Realm shows where the money went.'); }
       if (sd.unpaid >= 3) { const us = S.unitsOf(g, s).filter((u) => !u.gen || S.has(S.gen(u), 'fickle')); if (us.length && S.chance(g, 0.5)) { const u = S.pick(g, us); S.log(g, 'Unpaid ' + U[u.t].n + ' of ' + sd.n + ' have mutinied and gone home.', s, 'bad'); S.destroyUnit(g, u, {}, false); } }
-      sd.gold = Math.max(sd.gold, -300);
     } else sd.unpaid = 0;
     const wars = S.warsOf(g, s).length; sd.wear = S.clamp(sd.wear + (wars ? 0.55 + wars * 0.2 : -2.2), 0, 100);
     for (const id in g.gens) { const q = g.gens[id]; if (q.s === s && q.st === 'wounded' && q.back <= g.turn) { q.st = 'free'; if (sd.human) S.log(g, S.GEN[id].n + ' has recovered and is ready to serve.', s, 'good'); } }
@@ -97,30 +110,30 @@
   };
 
   /* ---- recruiting ---- */
-  S.cost = (g, s, t) => {
+  S.cost = (g, s, t, c) => {
     const k = U[t], r = S.roster(g.sides[s].f, g.year)[t]; if (!r) return null; const sd = g.sides[s], h = k.h || 0, e = k.e || 0, p = k.p || 0;
     const mh = Math.max(0, h - Math.floor(sd.horse)), me = Math.max(0, e - Math.floor(sd.elep)), mp = Math.max(0, p - Math.floor(sd.powder));
-    return { gold: Math.round(k.g * r.k + mh * 45 + me * 110 + mp * 18), men: k.men, h, e, p, bought: { h: mh, e: me, p: mp }, q: r.q };
+    return { gold: Math.round(k.g * S.placePrice(c, t, g.year, r.k) + mh * 45 + me * 110 + mp * 18), men: k.men, h, e, p, bought: { h: mh, e: me, p: mp }, q: r.q };
   };
   S.waterAt = (g, c) => c.port || g._M.riv[c.i] === 2 || S.neighbors(g._M, c.i).some((i) => g._M.riv[i] === 2);
   S.canRecruit = (g, s, c, t) => {
-    if (c.own !== s) return 'Not your city'; if (c.sg) return 'Under siege'; if (c.unrest > 60) return 'The town is in unrest'; const k = S.cost(g, s, t); if (!k) return 'Not available';
+    if (c.own !== s) return 'Not your city'; if (c.sg) return 'Under siege'; if (c.unrest > 60) return 'The town is in unrest'; const k = S.cost(g, s, t, c); if (!k) return 'Not available'; const at = S.placeOf(c, t, g.year); if (at.no) return at.no;
     if ((c.made || 0) >= (c.size >= 4 ? 2 : 1)) return 'Already raising troops this turn'; if (U[t].c === 'nav' && !S.waterAt(g, c)) return 'Needs a port or great river'; if ((t === 'india' || t === 'cruiser') && !c.port) return 'Needs a seaport'; if (t === 'euro' && !c.port && g.year < 1850) return 'Europeans land only at ports'; if ((t === 'tank' || t === 'acar') && c.size < 2) return 'Needs a larger town';
     if (c.men < k.men) return 'Not enough men'; if (g.sides[s].gold < k.gold) return 'Not enough gold'; if (S.freeNear(g, c.i, t, 2) < 0) return 'No room'; return '';
   };
   S.recruit = (g, s, c, t) => {
-    if (S.canRecruit(g, s, c, t)) return null; const k = S.cost(g, s, t), sd = g.sides[s], i = S.freeNear(g, c.i, t, 2);
-    sd.gold -= k.gold; c.men -= k.men; sd.horse -= k.h - k.bought.h; sd.elep -= k.e - k.bought.e; sd.powder -= k.p - k.bought.p; c.made = (c.made || 0) + 1;
+    if (S.canRecruit(g, s, c, t)) return null; const k = S.cost(g, s, t, c), sd = g.sides[s], i = S.freeNear(g, c.i, t, 2);
+    sd.gold -= k.gold; S.book(g, s, 'Raised ' + U[t].n + ' at ' + c.n, -k.gold); c.men -= k.men; sd.horse -= k.h - k.bought.h; sd.elep -= k.e - k.bought.e; sd.powder -= k.p - k.bought.p; c.made = (c.made || 0) + 1;
     const u = S.newUnit(g, s, t, i, { mor: 70, act: true, mp: 0 }); u.mv = 1; return u;
   };
   S.fortCost = (c) => 70 + (c.wm / 40) * 70; S.canFortify = (g, s, c) => (c.own !== s ? 'Not your city' : c.wm >= 120 ? 'Walls are already the strongest' : c.sg ? 'Under siege' : c.fort === g.turn ? 'Already building' : g.sides[s].gold < S.fortCost(c) ? 'Not enough gold' : '');
-  S.fortify = (g, s, c) => { if (S.canFortify(g, s, c)) return false; g.sides[s].gold -= S.fortCost(c); c.wm += 40; c.fort = g.turn; c.garm += 6; c.foodm += 3; return true; };
+  S.fortify = (g, s, c) => { if (S.canFortify(g, s, c)) return false; const v = S.fortCost(c); g.sides[s].gold -= v; S.book(g, s, 'Walls of ' + c.n, -v); c.wm += 40; c.fort = g.turn; c.garm += 6; c.foodm += 3; return true; };
   S.disband = (g, u) => { if (u.gen) S.assignGen(g, u.gen, null); const p = g._M.prov[u.i], c = p >= 0 ? g.cities[p] : null; if (c && c.own === u.s) c.men += U[u.t].men * 0.6 * u.hp / U[u.t].hp; S.removeUnit(g, u); };
 
   /* ---- war results ---- */
-  S.onKill = (g, a, d) => { const r = S.rel(g, a.s, d.s); g.sides[d.s].wear = Math.min(100, g.sides[d.s].wear + 1.6); if (r) r.ws += (a.s < d.s ? 1 : -1) * 3; if (U[d.t].c === 'art' || U[d.t].c === 'sup') g.sides[a.s].gold += 25; };
+  S.onKill = (g, a, d) => { const r = S.rel(g, a.s, d.s); g.sides[d.s].wear = Math.min(100, g.sides[d.s].wear + 1.6); if (r) r.ws += (a.s < d.s ? 1 : -1) * 3; if (U[d.t].c === 'art' || U[d.t].c === 'sup') { g.sides[a.s].gold += 25; S.book(g, a.s, 'Captured guns and baggage', 25); } };
   S.onCapture = (g, c, old, s, u, peaceful) => {
-    const sd = g.sides[s], ex = g.sides[old]; c.unrest = c.orig === s ? 5 : peaceful ? 25 : 45; c.sg = false; c.men *= 0.4; const loot = Math.round(BASE[c.size] * (peaceful ? 1 : 3) * (c.id === ex.cap ? 2 : 1)); sd.gold += loot; if (ex.f !== 'local') ex.gold -= Math.min(Math.max(0, ex.gold), loot * 0.5);
+    const sd = g.sides[s], ex = g.sides[old]; c.unrest = c.orig === s ? 5 : peaceful ? 25 : 45; c.sg = false; c.men *= 0.4; const loot = Math.round(BASE[c.size] * (peaceful ? 1 : 3) * (c.id === ex.cap ? 2 : 1)); sd.gold += loot; S.book(g, s, 'Taken in ' + c.n, loot); if (ex.f !== 'local') { const v = Math.min(Math.max(0, ex.gold), loot * 0.5); ex.gold -= v; S.book(g, old, 'Lost with ' + c.n, -v); }
     const r = S.rel(g, s, old); if (r) r.ws += (s < old ? 1 : -1) * (4 + c.size * 4); ex.wear = Math.min(100, ex.wear + 3 + c.size * 1.5);
     if (c.id === ex.cap && ex.f !== 'local') { S.log(g, c.n + ', capital of ' + ex.n + ', has fallen!', s, 'event'); for (const v of g.units) if (v.s === old) v.mor = Math.max(0, v.mor - 12); const n = S.best(S.citiesOf(g, old), (q) => q.size + q.wm / 60); if (n) ex.cap = n.id; ex.wear = Math.min(100, ex.wear + 10); }
     S.afterLoss(g, old, s); g._brd = null; g._str = null;
@@ -140,15 +153,15 @@
   };
   S.dateText = (g) => (g.mode === 'battle' ? S.MONTHS[g.month - 1] + ' ' : (g.half ? 'Late ' : 'Early ') + S.MONTHS[g.month - 1] + ' ') + S.yearText(g.year);
   S.conquestRound = (g) => {
-    g.half ^= 1; if (!g.half) { g.month++; if (g.month > 12) { g.month = 1; g.year += g.year === -1 ? 2 : 1; S.newYear(g); } }
+    S.chronicle(g); g.half ^= 1; if (!g.half) { g.month++; if (g.month > 12) { g.month = 1; g.year += g.year === -1 ? 2 : 1; S.newYear(g); } }
     S.rollWeather(g); S.refresh(g); S.driftRelations(g);
     if (g.month === 6 && !g.half) g.news.push('The monsoon has broken. Marches are slow, ' + (g.year > 1450 ? 'powder is damp' : 'bowstrings are slack') + ' and strangers fall sick in the delta.');
     /* chance events */
     if (S.chance(g, 0.09)) {
       const k = S.pick(g, g.sides.map((s, i) => i).filter((i) => g.sides[i].alive && g.sides[i].f !== 'local')), c = S.pick(g, S.citiesOf(g, k)), sd = g.sides[k]; if (c) {
         const q = S.rnd(g); let x;
-        if (q < 0.25 && g.month >= 8) { c.unrest += 25; c.men *= 0.7; x = 'The rains have failed around ' + c.n + '. Prices rise and people leave their fields.'; } else if (q < 0.45) { sd.gold += 60; x = 'A rich harvest around ' + c.n + ' fills the treasury of ' + sd.n + '.'; } else if (q < 0.6) { c.men *= 0.6; const u = g._at[c.i]; if (u) u.hp *= 0.85; x = 'Fever has struck ' + c.n + '.'; } else if (q < 0.8) { sd.horse += 5; x = 'A large horse caravan has reached ' + c.n + '.'; } else if (q < 0.9) { c.unrest += 18; x = 'Revenue disputes have led to riots in ' + c.n + '.'; } else { sd.gold += 90; x = 'Bankers of ' + c.n + ' have offered ' + sd.n + ' a loan on easy terms.'; }
-        S.log(g, x, k, 'event'); if (sd.human) g.news.push(x);
+        if (q < 0.25 && g.month >= 8) { c.unrest += 25; c.men *= 0.7; x = 'The rains have failed around ' + c.n + '. Prices rise and people leave their fields.'; } else if (q < 0.45) { sd.gold += 60; S.book(g, k, 'Rich harvest at ' + c.n, 60); x = 'A rich harvest around ' + c.n + ' fills the treasury of ' + sd.n + '.'; } else if (q < 0.6) { c.men *= 0.6; const u = g._at[c.i]; if (u) u.hp *= 0.85; x = 'Fever has struck ' + c.n + '.'; } else if (q < 0.8) { sd.horse += 5; x = 'A large horse caravan has reached ' + c.n + '.'; } else if (q < 0.9) { c.unrest += 18; x = 'Revenue disputes have led to riots in ' + c.n + '.'; } else { sd.gold += 90; S.book(g, k, 'Bankers of ' + c.n, 90); x = 'Bankers of ' + c.n + ' have offered ' + sd.n + ' a loan on easy terms.'; }
+        S.log(g, x, k, 'event'); if (sd.human) g.news.push(x); if (S.hardship && /^(The rains have failed|Fever)/.test(x)) S.hardship(g, c);
       }
     }
     if (g.offers) g.offers = g.offers.filter((o) => o.until >= g.turn && g.sides[o.from].alive);
@@ -159,7 +172,7 @@
       const st = g.gens[G.id], s = st && st.s !== undefined ? st.s : g.sides.findIndex((x) => x.alive && x.f !== 'local' && S.eraGens(S.ERAS[g.id], x.f, G.to).includes(G)); if (s < 0 || (st && st.st === 'dead')) continue;
       if (st && st.u && g._byId[st.u]) g._byId[st.u].gen = null; g.gens[G.id] = { st: 'dead', s }; if (g.sides[s].human) g.news.push(G.n + ', ' + G.title + ', has died.'); S.log(g, G.n + ' has died.', s, 'gen');
     }
-    for (const G of S.GEN_LIST) if (G.from === g.year) g.sides.forEach((x, k) => { if (x.human && x.alive && S.eraGens(S.ERAS[g.id], x.f, g.year).includes(G)) g.news.push(G.n + ', ' + G.title + ', has come of age and joins your commanders.'); });
+    S.claimGens(g); for (const G of S.GEN_LIST) if (G.from === g.year) g.sides.forEach((x, k) => { if (x.human && x.alive && g.gens[G.id] && g.gens[G.id].s === k && S.eraGens(S.ERAS[g.id], x.f, g.year).includes(G)) g.news.push(G.n + ', ' + G.title + ', has come of age and joins your commanders.'); });
   };
 
   /* ---- standing and victory ---- */

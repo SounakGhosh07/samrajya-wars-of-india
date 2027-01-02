@@ -8,8 +8,8 @@
     const R = S.roster(g.sides[s].f, g.year), us = g.units.filter((u) => u.s === s), n = us.length + 1, cnt = {}; us.forEach((u) => (cnt[U[u.t].c] = (cnt[U[u.t].c] || 0) + 1));
     const want = { inf: 0.52, cav: 0.26, ele: 0.07, art: 0.13, nav: S.waterAt(g, c) ? ((R.rboat && R.rboat.q === 3) || (R.galley && R.galley.q === 3) ? 0.14 : 0.05) : 0, sup: 0.03 }; let b = null, bv = 0;
     for (const t in R) {
-      if (t === 'levy' && S.rnd(g) < 0.55) continue; if (t === 'train' && (n < 9 || free)) continue; if ((t === 'india' || t === 'cruiser') && (!c.port || S.rnd(g) < 0.6)) continue; if (t === 'euro' && !c.port && g.year < 1850) continue; if ((t === 'tank' || t === 'acar') && c.size < 2) continue; if (U[t].c === 'nav' && !S.waterAt(g, c)) continue;
-      const k = U[t], co = S.cost(g, s, t); if (!free && S.canRecruit(g, s, c, t)) continue; const pw = (Math.max(k.m, k.r * 1.1) + k.d) * S.QUALITY[R[t].q].x;
+      if (S.placeOf(c, t, g.year).no) continue; if (t === 'levy' && S.rnd(g) < 0.55) continue; if (t === 'train' && (n < 9 || free)) continue; if ((t === 'india' || t === 'cruiser') && (!c.port || S.rnd(g) < 0.6)) continue; if (t === 'euro' && !c.port && g.year < 1850) continue; if ((t === 'tank' || t === 'acar') && c.size < 2) continue; if (U[t].c === 'nav' && !S.waterAt(g, c)) continue;
+      const k = U[t], co = S.cost(g, s, t, c); if (!free && S.canRecruit(g, s, c, t)) continue; const pw = (Math.max(k.m, k.r * 1.1) + k.d) * S.QUALITY[R[t].q].x;
       const v = (Math.max(0.05, want[k.c] - (cnt[k.c] || 0) / n) + 0.05) * Math.pow(pw, 1.25) / Math.pow(co.gold + 25, free ? 0.3 : 0.72) * (0.6 + S.rnd(g) * 0.8); if (v > bv) { bv = v; b = t; }
     }
     return b;
@@ -22,6 +22,8 @@
       if (sd.lord !== null && sd.lord !== k) continue; if (g.sides[k].lord !== null && g.sides[k].lord !== s) continue; if (!S.chance(g, 0.4)) continue;
       const mine = S.dipEval(g, k, s, 'peace').v; if (mine <= 0) continue; const ws = S.warScore(g, s, k); let o = {};
       if (ws > 22) { const t = S.best(S.citiesOf(g, k).filter((c) => S.border(g, s, k) && c.sg), (c) => c.size); if (t) o.take = [t.id]; else o.gold = -Math.round(Math.min(150, Math.max(0, g.sides[k].gold) * 0.5)); } else if (ws < -18) o.gold = Math.round(Math.max(0, Math.min(sd.gold * 0.6, 160)));
+      /* nothing left to fight with: everything for the lives of the family */
+      if ((ws < -20 || S.citiesOf(g, s).some((c) => c.sg)) && S.citiesOf(g, s).length <= 2 && S.dipEval(g, k, s, 'annex').v > -15) { S.propose(g, s, k, 'yield'); if (!sd.alive) return; continue; }
       if (ws < -45 && S.strength(g, k) > my * 2.2 && S.citiesOf(g, s).length <= 5) { S.propose(g, s, k, 'submit'); continue; } if (!S.dipEval(g, s, k, 'peace', o).v && !g.sides[k].human) continue; S.propose(g, s, k, 'peace', o);
     }
     if (!S.chance(g, 0.5)) return;
@@ -32,6 +34,7 @@
       const big = S.best(oth, (k) => g._share[k]), fear = g._share[big] > 0.24 && g._share[big] > g._share[s] && S.rel(g, s, big).st !== 'ally';
       const f = S.best(oth.filter((k) => ['peace', 'nap'].includes(S.rel(g, s, k).st) && g.sides[k].lord === null && k !== big), (k) => S.opinion(g, s, k).v + (fear && S.border(g, k, big) ? 25 : 0) + S.rnd(g) * 20);
       if (f !== null) { const op = S.opinion(g, s, f).v; const nAl = oth.filter((k) => S.rel(g, s, k).st === 'ally' && g.sides[k].lord !== s).length; if (nAl < 2 && (op > 26 || (fear && op > 4)) && S.dipEval(g, f, s, 'ally').v > -6) S.propose(g, s, f, 'ally'); else if (S.rel(g, s, f).st === 'peace' && op > 2 && S.chance(g, 0.4)) S.propose(g, s, f, 'nap'); }
+      if (f !== null && S.canMarry(g, s, f) && S.opinion(g, s, f).v > 8 && S.chance(g, 0.12)) S.propose(g, s, f, 'marry', { from: S.brideFrom(g, s, f) });
       /* coalition against a runaway power */
       if (fear && g._share[big] > 0.3 && !S.hostile(g, s, big) && S.border(g, s, big) && wars.length === 0) { const pals = oth.filter((k) => k !== big && S.rel(g, k, s).st === 'ally'); if (my + S.sum(pals, (k) => S.strength(g, k)) + S.sum(S.warsOf(g, big), (k) => S.strength(g, k)) > S.strength(g, big) * 0.8) { S.log(g, sd.n + ' calls for a league against ' + g.sides[big].n + '.', s, 'event'); S.declareWar(g, s, big); for (const k of pals) if (!g.sides[k].human) S.propose(g, s, k, 'join', { x: big }); return; } }
     }
@@ -42,7 +45,7 @@
     for (const k of oth) {
       if (!S.border(g, s, k)) continue; const r = S.rel(g, s, k); if (r.st === 'ally' || g.sides[k].lord === s || g.sides[k].lord !== null && S.rel(g, s, g.sides[k].lord).st === 'ally') continue;
       let foe = S.strength(g, k); for (const j of S.others(g, k)) if (j !== s && (S.rel(g, j, k).st === 'ally')) foe += S.strength(g, j) * 0.55; const busy = S.sum(S.warsOf(g, k), (j) => S.strength(g, j)) * 0.45, ratio = (my * (S.season(g.month) === 'monsoon' ? 0.75 : 1) + busy) / (foe + 0.5);
-      let v = (ratio - 1.15) * 30 * P.war - S.opinion(g, s, k).v * 0.35 * P.war - 8 + restless * P.war; if (r.st === 'nap') v -= 45 * P.trust; if (g.sides[k].human) v += [-8, 0, 6][g.opts.diff]; if (v > bv) { bv = v; best = k; }
+      let v = (ratio - 1.15) * 30 * P.war - S.opinion(g, s, k).v * 0.35 * P.war - 8 + restless * P.war; if (r.st === 'nap') v -= 45 * P.trust; if ((r.kins || []).length) v -= 16; if (r.thr && r.thr.by === k && g.turn - r.thr.t < 8) v += r.thr.v > 20 ? -8 : 8; if (g.sides[k].human) v += [-8, 0, 6][g.opts.diff]; if (v > bv) { bv = v; best = k; }
     }
     if (best !== null && S.chance(g, S.clamp(bv / 160, 0.02, 0.35))) { const ratio = my / (S.strength(g, best) + 0.5); if (ratio > 3.2 && !g.sides[best].human && S.dipEval(g, s, best, 'vassal').v > 0) S.propose(g, s, best, 'vassal'); else S.declareWar(g, s, best); }
     else if (wars.length && sd.gold > 350 && S.chance(g, 0.3)) S.ai.plot(g, s, wars);
@@ -56,7 +59,7 @@
     const sd = g.sides[s], cs = S.citiesOf(g, s); if (!cs.length) return; const n = S.unitsOf(g, s).length, wars = S.warsOf(g, s).length, b = S.budget(g, s), cap = S.sum(cs, (c) => c.size) * 0.75 + 5; let guard = 0;
     const reserve = b.net < 0 ? 160 : wars ? 30 : 110, hot = (c) => { let v = c.size + S.rnd(g) * 2; for (const u of g.units) if (S.hostile(g, s, u.s) && g.sides[u.s].f !== 'local' && S.dist(g._M, u.i, c.i) < 9) v += 2; return v; };
     const order = S.by(cs, (c) => -hot(c)); let made = 0;
-    while (sd.gold > reserve + 60 && n + made < cap && b.net - made * 5 > (wars ? -22 : -2) - sd.gold * 0.05 && guard++ < 12) { const c = order[guard % order.length]; const t = S.ai.pickTroop(g, s, c); if (!t) continue; const co = S.cost(g, s, t); if (sd.gold - co.gold < reserve * 0.5) continue; if (S.recruit(g, s, c, t)) made++; }
+    while (sd.gold > reserve + 60 && n + made < cap && b.net - made * 5 > (wars ? -22 : -2) - sd.gold * 0.05 && guard++ < 12) { const c = order[guard % order.length]; const t = S.ai.pickTroop(g, s, c); if (!t) continue; const co = S.cost(g, s, t, c); if (sd.gold - co.gold < reserve * 0.5) continue; if (S.recruit(g, s, c, t)) made++; }
     if (sd.gold > 420) { const c = S.best(cs.filter((q) => q.wm < 120 && q.size >= 2 && !S.canFortify(g, s, q)), (q) => q.size + (q.id === sd.cap ? 3 : 0)); if (c) S.fortify(g, s, c); }
   };
 
